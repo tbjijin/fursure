@@ -132,8 +132,8 @@ router.get('/', auth, async (req, res) => {
     }
 
     const bookings = await Booking.find(query)
-      .populate('owner', 'name profileImage')
-      .populate('provider', 'name profileImage')
+      .populate('owner', '_id name profileImage')
+      .populate('provider', '_id name profileImage')
       .sort({ date: 1, time: 1 });
 
     res.json({
