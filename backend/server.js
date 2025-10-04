@@ -11,10 +11,15 @@ const socketIo = require('socket.io');
 const authRoutes = require('./routes/auth');
 const servicesRoutes = require('./routes/services');
 const usersRoutes = require('./routes/users');
+const petsRoutes = require('./routes/pets');
+const reviewsRoutes = require('./routes/reviews');
+const paymentsRoutes = require('./routes/payments');
+const stripeRoutes = require('./routes/stripe');
 const oauthRoutes = require('./routes/oauth');
 const availabilityRoutes = require('./routes/availability');
 const bookingsRoutes = require('./routes/bookings');
 const messagesRoutes = require('./routes/messages');
+const geospatialRoutes = require('./routes/geospatial');
 
 const app = express();
 
@@ -54,23 +59,31 @@ require('./config/oauth');
 app.use('/api/auth', authRoutes);
 app.use('/api/services', servicesRoutes);
 app.use('/api/users', usersRoutes);
+app.use('/api/pets', petsRoutes);
+app.use('/api/reviews', reviewsRoutes);
+app.use('/api/payments', paymentsRoutes);
+app.use('/api/stripe', stripeRoutes);
 app.use('/api/oauth', oauthRoutes);
 app.use('/api/availability', availabilityRoutes);
 app.use('/api/bookings', bookingsRoutes);
 app.use('/api/messages', messagesRoutes);
+app.use('/api/geospatial', geospatialRoutes);
 
 // MongoDB connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/petcare')
+mongoose.connect(process.env.MONGODB_URI ) 
   .then(() => console.log('✅ Connected to MongoDB'))
   .catch(err => console.error('MongoDB connection error:', err));
 
 // Create HTTP server
 const server = http.createServer(app);
 
+const FRONTEND_URL = process.env.REACT_APP_FRONTEND_URL ; 
+const API_BASE_URL = process.env.REACT_APP_API_URL ; 
+
 // Initialize Socket.io
 const io = socketIo(server, {
   cors: {
-    origin: "http://localhost:3000",
+    origin: FRONTEND_URL,
     methods: ["GET", "POST"]
   }
 });
@@ -112,6 +125,6 @@ app.set('io', io);
 const PORT = process.env.PORT || 5050;
 server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`📡 API available at http://localhost:${PORT}`);
+  console.log(`📡 API available at ${API_BASE_URL}`);
   console.log(`🔌 Socket.io server ready`);
 });

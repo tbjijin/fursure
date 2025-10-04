@@ -100,7 +100,7 @@ class EmailService {
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard" 
+            <a href="${process.env.FRONTEND_URL}/dashboard" 
                style="background: #007bff; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
               Go to Dashboard
             </a>
@@ -128,7 +128,7 @@ class EmailService {
       - Start receiving booking requests
       - Manage your earnings in the dashboard
       
-      Go to Dashboard: ${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard
+      Go to Dashboard: ${process.env.FRONTEND_URL}/dashboard
       
       If you have any questions, feel free to contact our support team.
       Best regards,
@@ -173,7 +173,7 @@ class EmailService {
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?tab=payment-setup" 
+            <a href="${process.env.FRONTEND_URL}/dashboard?tab=payment-setup" 
                style="background: #ffc107; color: #212529; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
               Complete Setup
             </a>
@@ -202,7 +202,7 @@ class EmailService {
       - Business information (if applicable)
       - Tax information for your country
       
-      Complete Setup: ${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?tab=payment-setup
+      Complete Setup: ${process.env.FRONTEND_URL}/dashboard?tab=payment-setup
       
       This process usually takes just a few minutes. If you have any questions, 
       feel free to contact our support team.
@@ -245,7 +245,7 @@ class EmailService {
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?tab=payment-setup" 
+            <a href="${process.env.FRONTEND_URL}/dashboard?tab=payment-setup" 
                style="background: #28a745; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
               View Earnings
             </a>
@@ -273,7 +273,7 @@ class EmailService {
       - Service: ${booking.service || 'Pet Care Service'}
       - Date: ${new Date().toLocaleDateString()}
       
-      View Earnings: ${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?tab=payment-setup
+      View Earnings: ${process.env.FRONTEND_URL}/dashboard?tab=payment-setup
       
       Thank you for providing excellent service! If you have any questions about your earnings, 
       feel free to contact our support team.
@@ -286,3 +286,5 @@ class EmailService {
 }
 
 module.exports = new EmailService();
+
+

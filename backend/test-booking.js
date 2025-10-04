@@ -1,9 +1,10 @@
 const axios = require('axios');
+const API_BASE_URL = process.env.REACT_APP_API_URL ; 
 
 async function testBooking() {
   try {
     // First, let's login to get a token
-    const loginResponse = await axios.post('http://localhost:5050/api/auth/login', {
+    const loginResponse = await axios.post(`${API_BASE_URL}/api/auth/login`, {
       email: 'kkuttyprovider@gmail.com',
       password: 'password123'
     });
@@ -12,7 +13,7 @@ async function testBooking() {
     console.log('Login successful, token:', token.substring(0, 20) + '...');
     
     // Now create a booking
-    const bookingResponse = await axios.post('http://localhost:5050/api/bookings', {
+    const bookingResponse = await axios.post(`${API_BASE_URL}/api/bookings`, {
       providerId: '68bd5d8e42e9f0afbffb2172',
       date: '2024-09-16T00:00:00.000Z',
       time: '10:00 AM',
@@ -33,7 +34,7 @@ async function testBooking() {
     console.log('Booking created:', bookingResponse.data);
     
     // Now check availability
-    const availabilityResponse = await axios.get('http://localhost:5050/api/availability/providers/68bd5d8e42e9f0afbffb2172/availability', {
+    const availabilityResponse = await axios.get(`${API_BASE_URL}/api/availability/providers/68bd5d8e42e9f0afbffb2172/availability`, {
       params: {
         startDate: '2024-09-16T00:00:00.000Z',
         endDate: '2024-09-16T00:00:00.000Z'

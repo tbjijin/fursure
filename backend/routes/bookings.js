@@ -162,11 +162,22 @@ router.put('/:id', auth, async (req, res) => {
       });
     }
 
-    // Only allow provider to update status
-    if (booking.provider.toString() !== req.user.id) {
+    // Allow both owner and provider to update status, but with different permissions
+    const isOwner = booking.owner.toString() === req.user.id;
+    const isProvider = booking.provider.toString() === req.user.id;
+    
+    if (!isOwner && !isProvider) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to update this booking'
+      });
+    }
+    
+    // Owners can only mark as completed, providers can change any status
+    if (isOwner && status !== 'completed') {
+      return res.status(403).json({
+        success: false,
+        message: 'Owners can only mark bookings as completed'
       });
     }
 

@@ -15,11 +15,28 @@ router.get('/', auth, async (req, res) => {
       });
     }
 
+    // Convert availability array back to unavailableSlots object format
+    const unavailableSlots = {};
+    if (user.availability && Array.isArray(user.availability)) {
+      user.availability.forEach(dayAvailability => {
+        if (dayAvailability.slots) {
+          const dateString = dayAvailability.date.toISOString().split('T')[0];
+          dayAvailability.slots.forEach(slot => {
+            if (slot.unavailableTime) {
+              const slotKey = `${dateString}-${slot.time}`;
+              unavailableSlots[slotKey] = true;
+            }
+          });
+        }
+      });
+    }
+
     res.json({
       success: true,
       availability: user.availability,
       workingHours: user.workingHours,
-      slotDuration: user.slotDuration
+      slotDuration: user.slotDuration,
+      unavailableSlots
     });
   } catch (error) {
     console.error('Error fetching availability:', error);
@@ -41,7 +58,7 @@ router.put('/', auth, async (req, res) => {
       });
     }
 
-    const { workingHours, slotDuration } = req.body;
+    const { workingHours, slotDuration, unavailableSlots } = req.body;
 
     // Validate working hours
     if (workingHours) {
@@ -75,13 +92,67 @@ router.put('/', auth, async (req, res) => {
       user.slotDuration = slotDuration;
     }
 
+    // Handle unavailable slots
+    if (unavailableSlots !== undefined) {
+      // Get existing availability or initialize empty array
+      let availabilityArray = user.availability || [];
+      if (!Array.isArray(availabilityArray)) {
+        availabilityArray = [];
+      }
+      
+      // Group unavailable slots by date
+      const slotsByDate = {};
+      Object.keys(unavailableSlots).forEach(slotKey => {
+        const [dateString, timeSlot] = slotKey.split('-');
+        if (!slotsByDate[dateString]) {
+          slotsByDate[dateString] = [];
+        }
+        slotsByDate[dateString].push(timeSlot);
+      });
+
+      // Update or create availability entries for each date
+      Object.keys(slotsByDate).forEach(dateString => {
+        const date = new Date(dateString);
+        const existingEntry = availabilityArray.find(entry => 
+          entry.date && new Date(entry.date).toDateString() === date.toDateString()
+        );
+        
+        if (existingEntry) {
+          // Update existing entry
+          const newSlots = slotsByDate[dateString].map(time => ({
+            time,
+            unavailableTime: true
+          }));
+          
+          // Remove old unavailable slots for this date and add new ones
+          existingEntry.slots = existingEntry.slots.filter(slot => !slot.unavailableTime);
+          existingEntry.slots.push(...newSlots);
+        } else {
+          // Create new entry
+          const slots = slotsByDate[dateString].map(time => ({
+            time,
+            unavailableTime: true
+          }));
+          
+          availabilityArray.push({
+            date,
+            slots,
+            isFullyBooked: false
+          });
+        }
+      });
+
+      user.availability = availabilityArray;
+    }
+
     await user.save();
 
     res.json({
       success: true,
       message: 'Availability settings updated successfully',
       workingHours: user.workingHours,
-      slotDuration: user.slotDuration
+      slotDuration: user.slotDuration,
+      availability: user.availability
     });
   } catch (error) {
     console.error('Error updating availability:', error);

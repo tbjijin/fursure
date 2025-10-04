@@ -3,11 +3,12 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { updateUserCoordinates } = require('../services/geocodingService');
 
 // Register user
 router.post('/register', async (req, res) => {
   try {
-    const { email, password, role, name, phone, location, bio, services, specializations } = req.body;
+    const { email, password, role, name, phone, location, address, bio, services, specializations } = req.body;
 
     // Validate input
     const errors = {};
@@ -37,16 +38,36 @@ router.post('/register', async (req, res) => {
       });
     }
 
+    // Handle services array - only for providers, and only if provided
+    let processedServices = [];
+    if (role === 'provider' && services && Array.isArray(services)) {
+      processedServices = services.map(service => {
+        // For registration, only store service type, no price required
+        return {
+          type: service.type,
+          isAvailable: true
+        };
+      });
+    }
+
     // Create user with provided data and default values
     user = new User({
       email,
       password,
       name: name || '',
       phone: phone || '',
-      location: location || '',
+      location: address?.city || '', // Set location from city
+      address: address || {
+        street: '',
+        houseNumber: '',
+        box: '',
+        postalCode: '',
+        city: '',
+        country: 'Belgium'
+      },
       bio: bio || '',
       role: role || 'owner',
-      services: services || [],
+      services: processedServices,
       specializations: specializations || [],
       availability: [], // Initialize as empty array
       workingHours: {
@@ -61,6 +82,15 @@ router.post('/register', async (req, res) => {
     });
 
     await user.save();
+
+    // Update coordinates based on address
+    try {
+      await updateUserCoordinates(user);
+      await user.save();
+    } catch (geocodingError) {
+      console.error('Geocoding error during registration:', geocodingError);
+      // Continue without coordinates - not critical for registration
+    }
 
     // Create token
     const payload = {
@@ -227,6 +257,33 @@ router.put('/profile', auth, async (req, res) => {
       }
     }
 
+    // Handle services array - only for providers
+    if (user.role === 'provider' && updateData.services && Array.isArray(updateData.services)) {
+      updateData.services = updateData.services.map(service => {
+        // For profile updates, allow prices but make them optional
+        const processedService = {
+          type: service.type,
+          isAvailable: service.isAvailable !== undefined ? service.isAvailable : true
+        };
+        
+        // Only add price and priceUnit if they have values
+        if (service.price && service.price !== '' && service.price !== null) {
+          processedService.price = parseFloat(service.price);
+        }
+        if (service.priceUnit && service.priceUnit !== '' && service.priceUnit !== null) {
+          processedService.priceUnit = service.priceUnit;
+        }
+        if (service.description) {
+          processedService.description = service.description;
+        }
+        
+        return processedService;
+      });
+    } else if (user.role === 'owner') {
+      // Owners don't have services, remove if accidentally sent
+      delete updateData.services;
+    }
+
     // Update user fields
     Object.keys(updateData).forEach(key => {
       if (updateData[key] !== undefined) {
@@ -235,6 +292,17 @@ router.put('/profile', auth, async (req, res) => {
     });
 
     await user.save();
+
+    // Update coordinates if address was changed
+    if (updateData.address) {
+      try {
+        await updateUserCoordinates(user);
+        await user.save();
+      } catch (geocodingError) {
+        console.error('Geocoding error during profile update:', geocodingError);
+        // Continue without coordinates - not critical for profile update
+      }
+    }
 
     res.json({
       success: true,

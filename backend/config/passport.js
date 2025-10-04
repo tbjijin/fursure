@@ -4,11 +4,13 @@ const FacebookStrategy = require('passport-facebook').Strategy;
 const InstagramStrategy = require('passport-instagram').Strategy;
 const User = require('../models/User');
 
+const API_BASE_URL = process.env.REACT_APP_API_URL ; 
+
 // Google OAuth Strategy
 passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: "http://localhost:5050/api/auth/google/callback",
+    callbackURL: `${API_BASE_URL}/api/auth/google/callback`,
     passReqToCallback: true
 }, async (req, accessToken, refreshToken, profile, done) => {
     try {
@@ -45,7 +47,7 @@ passport.use(new GoogleStrategy({
 passport.use(new FacebookStrategy({
     clientID: process.env.FACEBOOK_APP_ID,
     clientSecret: process.env.FACEBOOK_APP_SECRET,
-    callbackURL: "http://localhost:5050/api/auth/facebook/callback",
+    callbackURL: `${API_BASE_URL}/api/auth/facebook/callback`,
     profileFields: ['id', 'displayName', 'photos', 'email'],
     passReqToCallback: true
 }, async (req, accessToken, refreshToken, profile, done) => {
@@ -80,7 +82,7 @@ passport.use(new FacebookStrategy({
 passport.use(new InstagramStrategy({
     clientID: process.env.INSTAGRAM_CLIENT_ID,
     clientSecret: process.env.INSTAGRAM_CLIENT_SECRET,
-    callbackURL: "http://localhost:5050/api/auth/instagram/callback",
+    callbackURL: `${API_BASE_URL}/api/auth/instagram/callback`,
     passReqToCallback: true
 }, async (req, accessToken, refreshToken, profile, done) => {
     try {

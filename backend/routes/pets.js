@@ -7,6 +7,8 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
+const API_BASE_URL = process.env.REACT_APP_API_URL ; 
+
 // Configure multer for pet profile pictures
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -288,14 +290,14 @@ router.post('/:id/upload-picture', auth, async (req, res) => {
       try {
         // Delete old profile picture if exists
         if (pet.profileImage) {
-          const oldImagePath = pet.profileImage.replace(`http://localhost:5050/`, '');
+          const oldImagePath = pet.profileImage.replace(`${API_BASE_URL}/`, '');
           if (fs.existsSync(oldImagePath)) {
             fs.unlinkSync(oldImagePath);
           }
         }
 
         // Update pet with new profile picture URL
-        const profileImageUrl = `http://localhost:5050/uploads/pet-pictures/${req.file.filename}`;
+        const profileImageUrl = `${API_BASE_URL}/uploads/pet-pictures/${req.file.filename}`;
         pet.profileImage = profileImageUrl;
         await pet.save();
 
@@ -346,7 +348,7 @@ router.delete('/:id/remove-picture', auth, async (req, res) => {
 
     // Delete profile picture file if exists
     if (pet.profileImage) {
-      const imagePath = pet.profileImage.replace(`http://localhost:5050/`, '');
+      const imagePath = pet.profileImage.replace(`${API_BASE_URL}/`, '');
       if (fs.existsSync(imagePath)) {
         fs.unlinkSync(imagePath);
       }

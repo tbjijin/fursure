@@ -7,6 +7,8 @@ const auth = require('../middleware/auth');
 
 const router = express.Router();
 
+const API_BASE_URL = process.env.REACT_APP_API_URL ; 
+
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -97,6 +99,14 @@ router.get('/providers', async (req, res) => {
 // @access  Public
 router.get('/provider/:id', async (req, res) => {
   try {
+    // Validate the ID parameter
+    if (!req.params.id || req.params.id === 'undefined' || req.params.id === 'null') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid provider ID'
+      });
+    }
+
     const provider = await User.findById(req.params.id)
       .select('-password -emailVerificationToken -passwordResetToken -email -phone');
     
@@ -114,9 +124,30 @@ router.get('/provider/:id', async (req, res) => {
       });
     }
 
+    // Convert to plain object
+    const providerData = provider.toObject();
+
+    // Calculate distance if ownerId is provided
+    if (req.query.ownerId) {
+      try {
+        const owner = await User.findById(req.query.ownerId).select('coordinates location address favoriteProviders');
+        if (owner) {
+          const { calculateUserDistance, formatDistance } = require('../utils/distanceService');
+          const distance = calculateUserDistance(owner, provider);
+          const isFavorite = owner.favoriteProviders && owner.favoriteProviders.includes(provider._id.toString());
+          
+          providerData.distance = distance;
+          providerData.distanceFormatted = distance ? formatDistance(distance, distance > 100) : 'Distance unknown';
+          providerData.isFavorite = isFavorite || false;
+        }
+      } catch (error) {
+        console.error('Error calculating distance for provider:', error);
+      }
+    }
+
     res.json({
       success: true,
-      data: provider
+      data: providerData
     });
   } catch (error) {
     console.error('Get provider error:', error);
@@ -175,14 +206,14 @@ router.post('/upload-profile-picture', auth, async (req, res) => {
 
         // Delete old profile picture if exists
         if (user.profileImage) {
-          const oldImagePath = user.profileImage.replace(`http://localhost:5050/`, '');
+          const oldImagePath = user.profileImage.replace(`${API_BASE_URL}/`, '');
           if (fs.existsSync(oldImagePath)) {
             fs.unlinkSync(oldImagePath);
           }
         }
 
         // Update user with new profile picture URL
-        const profileImageUrl = `http://localhost:5050/uploads/profile-pictures/${req.file.filename}`;
+        const profileImageUrl = `${API_BASE_URL}/uploads/profile-pictures/${req.file.filename}`;
         user.profileImage = profileImageUrl;
         await user.save();
 
@@ -253,7 +284,7 @@ router.delete('/remove-profile-picture', async (req, res) => {
 
     // Delete profile picture file if exists
     if (user.profileImage) {
-      const imagePath = user.profileImage.replace(`http://localhost:5050/`, '');
+      const imagePath = user.profileImage.replace(`${API_BASE_URL}/`, '');
       if (fs.existsSync(imagePath)) {
         fs.unlinkSync(imagePath);
       }
@@ -277,6 +308,110 @@ router.delete('/remove-profile-picture', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error while removing profile picture'
+    });
+  }
+});
+
+// @route   POST /api/users/favorites/:providerId
+// @desc    Add provider to favorites
+// @access  Private
+router.post('/favorites/:providerId', auth, async (req, res) => {
+  try {
+    const { providerId } = req.params;
+    const userId = req.user.id;
+
+    // Check if provider exists
+    const provider = await User.findById(providerId);
+    if (!provider || provider.role !== 'provider') {
+      return res.status(404).json({
+        success: false,
+        message: 'Provider not found'
+      });
+    }
+
+    // Check if already favorited
+    const user = await User.findById(userId);
+    if (user.favoriteProviders && user.favoriteProviders.includes(providerId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Provider already in favorites'
+      });
+    }
+
+    // Add to favorites
+    await User.findByIdAndUpdate(userId, {
+      $push: { favoriteProviders: providerId }
+    });
+
+    // Increment favorite count for provider
+    await User.findByIdAndUpdate(providerId, {
+      $inc: { favoriteCount: 1 }
+    });
+
+    res.json({
+      success: true,
+      message: 'Provider added to favorites'
+    });
+  } catch (error) {
+    console.error('Add favorite error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while adding favorite'
+    });
+  }
+});
+
+// @route   DELETE /api/users/favorites/:providerId
+// @desc    Remove provider from favorites
+// @access  Private
+router.delete('/favorites/:providerId', auth, async (req, res) => {
+  try {
+    const { providerId } = req.params;
+    const userId = req.user.id;
+
+    // Remove from favorites
+    await User.findByIdAndUpdate(userId, {
+      $pull: { favoriteProviders: providerId }
+    });
+
+    // Decrement favorite count for provider
+    await User.findByIdAndUpdate(providerId, {
+      $inc: { favoriteCount: -1 }
+    });
+
+    res.json({
+      success: true,
+      message: 'Provider removed from favorites'
+    });
+  } catch (error) {
+    console.error('Remove favorite error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while removing favorite'
+    });
+  }
+});
+
+// @route   GET /api/users/favorites
+// @desc    Get user's favorite providers
+// @access  Private
+router.get('/favorites', auth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const user = await User.findById(userId)
+      .populate('favoriteProviders', 'name profileImage rating totalReviews location services')
+      .select('favoriteProviders');
+
+    res.json({
+      success: true,
+      data: user.favoriteProviders || []
+    });
+  } catch (error) {
+    console.error('Get favorites error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching favorites'
     });
   }
 });

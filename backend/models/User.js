@@ -23,6 +23,22 @@ const userSchema = new mongoose.Schema({
     default: 'owner'
   },
   phone: String,
+  // Detailed address fields
+  address: {
+    street: String,
+    houseNumber: String,
+    box: String,
+    postalCode: String,
+    city: {
+      type: String,
+      required: [true, 'City is required']
+    },
+    country: {
+      type: String,
+      default: 'Belgium'
+    }
+  },
+  // Keep location for backward compatibility and quick reference
   location: String,
   coordinates: {
     type: {
@@ -41,8 +57,8 @@ const userSchema = new mongoose.Schema({
   specializations: [String],
   services: [{
     type: { type: String, required: true },
-    price: { type: Number, required: true },
-    priceUnit: { type: String, required: true },
+    price: { type: Number, required: false },
+    priceUnit: { type: String, required: false },
     description: String,
     isAvailable: { type: Boolean, default: true }
   }],
@@ -92,6 +108,16 @@ const userSchema = new mongoose.Schema({
   slotDuration: {
     type: Number,
     default: 60
+  },
+  // Favorite providers (for owners)
+  favoriteProviders: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  }],
+  // Count of how many users have favorited this provider
+  favoriteCount: {
+    type: Number,
+    default: 0
   }
 }, {
   timestamps: true

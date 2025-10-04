@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const passport = require('passport');
 const jwt = require('jsonwebtoken');
+const FRONTEND_URL = process.env.REACT_APP_FRONTEND_URL ; 
 
 // Debug middleware
 router.use((req, res, next) => {
@@ -50,7 +51,7 @@ router.get('/google/callback',
             );
 
             // Redirect to frontend with token
-            res.redirect(`http://localhost:3000/auth-callback?token=${token}`);
+            res.redirect(`${FRONTEND_URL}/auth-callback?token=${token}`);
         } catch (error) {
             console.error('Token generation error:', error);
             res.redirect('/login?error=auth_failed');

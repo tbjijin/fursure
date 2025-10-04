@@ -118,6 +118,11 @@ check_status "Frontend dependencies installation"
 
 echo -e "${GREEN}🎉 Frontend setup complete!${NC}"
 
+const API_BASE_URL = process.env.REACT_APP_API_URL ; 
+
+const FRONTEND_URL = process.env.REACT_APP_FRONTEND_URL ; 
+
+
 # Final instructions
 echo ""
 echo -e "${BLUE}=================================="
@@ -137,7 +142,7 @@ echo "cd ~/Desktop/petcare-app/frontend"
 echo "npm start"
 echo ""
 echo -e "${YELLOW}🌐 Your website will be available at:${NC}"
-echo "Frontend: http://localhost:3000"
-echo "Backend API: http://localhost:5050"
+echo "Frontend: ${FRONTEND_URL}"
+echo "Backend API: ${API_BASE_URL}"
 echo ""
 echo -e "${GREEN}Happy coding! 🐾${NC}"
