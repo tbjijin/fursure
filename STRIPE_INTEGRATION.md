@@ -14,8 +14,8 @@ Add these to your `.env` file:
 
 ```env
 # Stripe Configuration
-STRIPE_SECRET_KEY=sk_test_51S5vM03Em8aWAuGRAGtlkVEUpZLtNCYONl9qRh1KMH5lODMjqajxOgn0fXLsddIFZIP31iQFzIFruelnRZ5Q7QCb009mcpI3Ps
-STRIPE_PUBLISHABLE_KEY=pk_test_51S5vM03Em8aWAuGRI7c17U5OjC9qEYLQZjCeaPTfAxVt2kqOsqG6pjoMHXP4eFyKFvU9OyusT3kyOo4NPNdfQ5cY00cK02n8Ga
+STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key_here
+STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key_here
 
 
 
